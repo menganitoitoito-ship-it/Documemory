@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>💾 DocuMemory</title>
+<meta name="theme-color" content="#2D5FA0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DocuMemory">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+if(typeof pdfjsLib!=='undefined') pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#F3F6FB;--bg2:#E6EDF7;--bg3:#C8D8EF;
+  --text:#0D1F3A;--text2:#3A5070;--text3:#7A90AE;
+  --accent:#2D5FA0;--accent-soft:#D6E4F7;--accent-dk:#1A3D70;
+  --green:#2A7A52;--green-soft:#D4EDDF;
+  --amber:#8A6010;--amber-soft:#FAF0D0;
+  --red:#A02020;--red-soft:#F5DADA;
+  --purple:#6535A0;--purple-soft:#EAE0F7;
+  --r:16px;--rsm:10px;
+  --sh:0 2px 14px rgba(13,31,58,.08);
+  --shlg:0 8px 36px rgba(13,31,58,.15)
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.6;max-width:860px;margin:0 auto;min-height:100vh}
+.nav{background:#fff;border-bottom:1.5px solid var(--bg3);padding:0 12px;display:flex;align-items:center;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+.logo{font-size:18px;font-weight:800;color:var(--accent);padding:13px 10px 13px 0;white-space:nowrap;flex-shrink:0}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;flex:1}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:13px 10px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);border-bottom:3px solid transparent;white-space:nowrap;transition:all .2s;font-family:inherit;display:flex;align-items:center;gap:4px}
+.tab:hover{color:var(--text);background:var(--bg2)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+@media(max-width:540px){.tab-text{display:none}.tab{padding:13px 9px;font-size:18px}}
+.panel{display:none;padding:18px 14px 60px}.panel.active{display:block}
+.sh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:15px;flex-wrap:wrap;gap:8px}
+.stitle{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.ssub{font-size:13px;color:var(--text2);margin-top:2px}
+.card{background:#fff;border-radius:var(--r);padding:18px;margin-bottom:12px;box-shadow:var(--sh);border:1px solid rgba(13,31,58,.06)}
+.ctitle{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:var(--rsm);border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all .18s;font-family:inherit;line-height:1.3}
+.btn-p{background:var(--accent);color:#fff}
+.btn-p:hover{background:var(--accent-dk);transform:translateY(-1px)}
+.btn-s{background:var(--bg2);color:var(--text)}
+.btn-s:hover{background:var(--bg3)}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn-del{padding:6px 10px;border-radius:8px;border:none;background:var(--red-soft);color:var(--red);font-size:13px;cursor:pointer;transition:all .2s;font-family:inherit;font-weight:600}
+.btn-del:hover{background:var(--red);color:#fff}
+.finput,.fselect{width:100%;padding:12px 13px;border-radius:var(--rsm);border:2px solid var(--bg3);font-size:15px;background:#fff;color:var(--text);font-family:inherit;outline:none;transition:border-color .2s}
+.finput:focus,.fselect:focus{border-color:var(--accent)}
+.fselect{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233A5070' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+.ftarea{width:100%;min-height:100px;padding:12px 13px;border-radius:var(--rsm);border:2px solid var(--bg3);font-size:15px;background:var(--bg);color:var(--text);font-family:inherit;outline:none;transition:border-color .2s;resize:vertical;line-height:1.6}
+.ftarea:focus{border-color:var(--accent)}
+.flabel{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px;display:block}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ffield{display:flex;flex-direction:column}
+@media(max-width:480px){.frow{grid-template-columns:1fr}}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-bottom:15px}
+.scard{background:#fff;border-radius:var(--r);padding:15px;text-align:center;box-shadow:var(--sh);border:1px solid rgba(13,31,58,.06);cursor:pointer;transition:all .2s}
+.scard:hover{transform:translateY(-2px);box-shadow:var(--shlg)}
+.sico{font-size:24px;margin-bottom:4px}
+.snum{font-size:22px;font-weight:800;color:var(--accent)}
+.slbl{font-size:12px;color:var(--text2);font-weight:500;margin-top:2px}
+.wcard{background:linear-gradient(130deg,#2D5FA0 0%,#1A3D70 100%);border-radius:var(--r);padding:20px;color:#fff;margin-bottom:13px;position:relative;overflow:hidden}
+.wcard::after{content:"💾";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:72px;opacity:.15;pointer-events:none}
+.wname{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.wdesc{font-size:13px;opacity:.8;margin-top:4px}
+.addbox{background:var(--bg);border-radius:var(--rsm);padding:16px;margin-bottom:12px;border:2px dashed var(--bg3);animation:sIn .2s}
+@keyframes sIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.htip{border-radius:var(--rsm);padding:11px 14px;font-size:13px;display:flex;gap:7px;align-items:flex-start;margin-bottom:12px;border-left:3px solid;line-height:1.55}
+.htip-blue{background:var(--accent-soft);color:#1A3D70;border-color:var(--accent)}
+.htip-amber{background:var(--amber-soft);color:#6A4A08;border-color:#C8A020}
+.htip-green{background:var(--green-soft);color:#1A4A30;border-color:var(--green)}
+.empty{text-align:center;padding:36px 18px;color:var(--text3)}
+.empty-ico{font-size:36px;margin-bottom:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(120px);background:#0D1F3A;color:#fff;padding:11px 20px;border-radius:var(--rsm);font-size:14px;font-weight:600;z-index:9999;transition:transform .28s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:var(--shlg);pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.lfrow{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 13px}
+.lfbtn{padding:6px 12px;border-radius:20px;border:2px solid var(--bg3);background:#fff;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;font-family:inherit;color:var(--text2)}
+.lfbtn:hover,.lfbtn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* UPLOAD AREA */
+.upload-area{border:2px dashed var(--bg3);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:#fff}
+.upload-area:hover,.upload-area.drag{border-color:var(--accent);background:var(--accent-soft)}
+.upload-ico{font-size:36px;margin-bottom:8px}
+.upload-lbl{font-size:15px;font-weight:600;color:var(--accent)}
+.upload-sub{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* DOC ITEMS */
+.ditem{background:#fff;border-radius:var(--rsm);padding:15px;border:1px solid var(--bg3);margin-bottom:9px;transition:all .18s}
+.ditem:hover{box-shadow:var(--sh)}
+.ditem-head{display:flex;align-items:flex-start;gap:10px}
+.ditem-ico{font-size:28px;flex-shrink:0}
+.ditem-body{flex:1;min-width:0}
+.ditem-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ditem-meta{font-size:12px;color:var(--text3);margin-top:2px}
+.ditem-preview{font-size:13px;color:var(--text2);line-height:1.5;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ditem-acts{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+.cat-tag{display:inline-flex;align-items:center;gap:2px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+
+/* CHAT / ANALYSIS */
+.chat-wrap{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.chat-msg{border-radius:var(--rsm);padding:13px 15px;font-size:15px;line-height:1.65;max-width:100%}
+.chat-user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-ai{background:#fff;border:1px solid var(--bg3);color:var(--text);align-self:flex-start;border-bottom-left-radius:4px;white-space:pre-wrap}
+.chat-ai.loading{color:var(--text3);font-style:italic}
+.chat-input-row{display:flex;gap:8px;margin-top:10px}
+.chat-input-row .finput{flex:1}
+
+/* SETTINGS */
+.api-status{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--rsm);font-size:14px;font-weight:600;margin-bottom:14px}
+.api-ok  {background:var(--green-soft);color:var(--green)}
+.api-none{background:var(--amber-soft);color:var(--amber)}
+.pbar{height:6px;background:var(--bg3);border-radius:4px;overflow:hidden;margin:4px 0}
+.pfill{height:100%;border-radius:4px;background:var(--accent)}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(13,31,58,.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:14px;animation:fadeI .18s;overflow-y:auto}
+@keyframes fadeI{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:var(--r);padding:20px;max-width:560px;width:100%;box-shadow:var(--shlg);max-height:90vh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:13px;color:var(--accent);display:flex;align-items:center;gap:8px}
+</style>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn('SW:',e);});
+  });
+}
+</script>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<nav class="nav">
+  <div class="logo">💾 DocuMemory</div>
+  <div class="tabs">
+    <button class="tab active" onclick="go('home')"     id="tab-home">    <span>🏠</span><span class="tab-text"> Inicio</span></button>
+    <button class="tab"        onclick="go('docs')"     id="tab-docs">    <span>📂</span><span class="tab-text"> Documentos</span></button>
+    <button class="tab"        onclick="go('ask')"      id="tab-ask">     <span>💬</span><span class="tab-text"> Preguntar</span></button>
+    <button class="tab"        onclick="go('settings')" id="tab-settings"><span>⚙️</span><span class="tab-text"> Ajustes</span></button>
+  </div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div class="panel active" id="panel-home">
+  <div class="wcard">
+    <div class="wname">DocuMemory</div>
+    <div class="wdesc">Archiva documentos y pregúntale lo que necesites saber.</div>
+  </div>
+  <div id="home-api-notice"></div>
+  <div class="sgrid">
+    <div class="scard" onclick="go('docs')">        <div class="sico">📄</div><div class="snum" id="s-docs">0</div> <div class="slbl">Documentos</div></div>
+    <div class="scard" onclick="go('docs');catF('factura',document.getElementById('cf-factura'))"><div class="sico">🧾</div><div class="snum" id="s-fact">0</div> <div class="slbl">Facturas</div></div>
+    <div class="scard" onclick="go('docs');catF('contrato',document.getElementById('cf-contrato'))"><div class="sico">📝</div><div class="snum" id="s-cont">0</div><div class="slbl">Contratos</div></div>
+    <div class="scard" onclick="go('ask')">         <div class="sico">💬</div><div class="snum" id="s-q">0</div>   <div class="slbl">Preguntas hechas</div></div>
+  </div>
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:10px">💡 ¿Qué quieres hacer?</div>
+    <div style="display:grid;gap:7px">
+      <button class="btn btn-s" style="width:100%;justify-content:flex-start;padding:14px 15px" onclick="go('docs');openAdd()">📎  Añadir un documento nuevo</button>
+      <button class="btn btn-s" style="width:100%;justify-content:flex-start;padding:14px 15px" onclick="go('ask');focusAsk()">💬  Preguntarle algo a mis documentos</button>
+      <button class="btn btn-s" style="width:100%;justify-content:flex-start;padding:14px 15px" onclick="go('docs')">📂  Ver todos mis documentos</button>
+      <button class="btn btn-s" style="width:100%;justify-content:flex-start;padding:14px 15px" onclick="go('settings')">⚙️  Configurar la IA</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:10px">🕐 Añadidos recientemente</div>
+    <div id="home-recent"></div>
+  </div>
+</div>
+
+<!-- ══ DOCS ══ -->
+<div class="panel" id="panel-docs">
+  <div class="sh">
+    <div><div class="stitle">📂 Documentos</div><div class="ssub">Tu archivo personal</div></div>
+    <button class="btn btn-p btn-sm" onclick="openAdd()" id="add-doc-btn">➕ Añadir</button>
+  </div>
+
+  <!-- ADD FORM -->
+  <div class="addbox" id="addbox" style="display:none">
+    <div class="ctitle" style="margin-bottom:13px" id="addbox-title">Añadir documento</div>
+    <div class="frow">
+      <div class="ffield">
+        <label class="flabel">Nombre del documento</label>
+        <input class="finput" type="text" id="d-name" placeholder="ej: Factura luz marzo 2025">
+      </div>
+      <div class="ffield">
+        <label class="flabel">Categoría</label>
+        <select class="fselect" id="d-cat">
+          <option value="factura">🧾 Factura</option>
+          <option value="contrato">📝 Contrato</option>
+          <option value="medico">🏥 Médico / Salud</option>
+          <option value="banco">🏦 Banco / Seguro</option>
+          <option value="legal">⚖️ Legal / Notaría</option>
+          <option value="impuesto">💰 Impuestos / Hacienda</option>
+          <option value="otro">📄 Otro</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Upload area -->
+    <div class="ffield" style="margin-bottom:10px">
+      <label class="flabel">Archivo (PDF, imagen, .txt) — o pega el texto abajo</label>
+      <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleDrop(event)">
+        <div class="upload-ico">📎</div>
+        <div class="upload-lbl">Toca para seleccionar archivo</div>
+        <div class="upload-sub">PDF, Word (.docx), imagen, .txt, .csv, .rtf… o arrastra aquí</div>
+        <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.rtf,.doc,.docx,.log,.html,.xml,.json,image/*" style="display:none" onchange="handleFile(this)">
+      </div>
+      <div id="file-preview" style="margin-top:7px;font-size:13px;color:var(--green);font-weight:600;line-height:1.5"></div>
+    </div>
+
+    <div class="ffield" style="margin-bottom:10px">
+      <label class="flabel">O pega el texto del documento aquí</label>
+      <textarea class="ftarea" id="d-text" placeholder="Pega aquí el contenido del documento…&#10;&#10;Por ejemplo: el texto de una factura, un contrato, una carta…"></textarea>
+    </div>
+
+    <div class="ffield" style="margin-bottom:10px">
+      <label class="flabel">Nota personal (opcional)</label>
+      <input class="finput" type="text" id="d-note" placeholder="ej: factura pagada, pendiente revisar…">
+    </div>
+
+    <input type="hidden" id="d-editid">
+    <div style="display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-s btn-sm" onclick="closeAdd()">Cancelar</button>
+      <button class="btn btn-p btn-sm" onclick="saveDoc()">💾 Guardar</button>
+    </div>
+  </div>
+
+  <!-- SEARCH + FILTERS -->
+  <input class="finput" type="text" id="dsearch" placeholder="🔍  Buscar en documentos…" oninput="renderDocs()" style="margin-bottom:8px">
+  <div class="lfrow">
+    <button class="lfbtn active" id="cf-all"      onclick="catF('all',this)">Todos</button>
+    <button class="lfbtn"        id="cf-factura"  onclick="catF('factura',this)">🧾 Facturas</button>
+    <button class="lfbtn"        id="cf-contrato" onclick="catF('contrato',this)">📝 Contratos</button>
+    <button class="lfbtn"        id="cf-medico"   onclick="catF('medico',this)">🏥 Médico</button>
+    <button class="lfbtn"        id="cf-banco"    onclick="catF('banco',this)">🏦 Banco</button>
+    <button class="lfbtn"        id="cf-legal"    onclick="catF('legal',this)">⚖️ Legal</button>
+    <button class="lfbtn"        id="cf-impuesto" onclick="catF('impuesto',this)">💰 Impuestos</button>
+  </div>
+
+  <div id="doc-list"></div>
+  <div class="empty" id="doc-empty" style="display:none">
+    <div class="empty-ico">📂</div>
+    <div>Aún no tienes documentos.<br><span style="font-size:13px">Pulsa «➕ Añadir» para subir el primero.</span></div>
+  </div>
+</div>
+
+<!-- ══ ASK ══ -->
+<div class="panel" id="panel-ask">
+  <div class="sh"><div><div class="stitle">💬 Preguntar</div><div class="ssub">Hazle preguntas a tus documentos</div></div></div>
+  <div id="ask-no-api" style="display:none">
+    <div class="htip htip-amber">
+      <span style="font-size:16px;flex-shrink:0">⚠️</span>
+      <div>Para usar el asistente de IA necesitas configurar una API key. Ve a <strong>⚙️ Ajustes</strong> para elegir tu proveedor (OpenRouter, Gemini gratis, Groq gratis…) y añadir tu clave.</div>
+    </div>
+    <button class="btn btn-p" onclick="go('settings')">⚙️ Configurar IA</button>
+  </div>
+  <div id="ask-no-docs" style="display:none">
+    <div class="htip htip-amber">
+      <span style="font-size:16px;flex-shrink:0">📂</span>
+      <div>Aún no tienes documentos. Añade alguno primero para poder hacerle preguntas.</div>
+    </div>
+    <button class="btn btn-p" onclick="go('docs');openAdd()">📎 Añadir documento</button>
+  </div>
+  <div id="ask-main" style="display:none">
+    <div class="htip htip-blue">
+      <span style="font-size:16px;flex-shrink:0">💡</span>
+      <div>Puedes preguntar cosas como: <em>«¿Cuánto pagué de luz en enero?»</em>, <em>«Explícame la letra pequeña de este contrato»</em>, <em>«¿Qué documentos tengo del banco?»</em>, <em>«Resume mi factura del gas»</em>…</div>
+    </div>
+
+    <!-- Quick actions -->
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px" id="quick-actions"></div>
+
+    <!-- Chat -->
+    <div class="chat-wrap" id="chat-wrap"></div>
+
+    <div class="chat-input-row">
+      <input class="finput" type="text" id="ask-input" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')sendAsk()">
+      <button class="btn btn-p" onclick="sendAsk()" id="ask-btn">Enviar</button>
+    </div>
+    <div style="text-align:right;margin-top:6px">
+      <button class="btn btn-s btn-sm" onclick="clearChat()">🗑 Limpiar chat</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="panel" id="panel-settings">
+  <div class="sh"><div><div class="stitle">⚙️ Ajustes</div><div class="ssub">Configuración de DocuMemory</div></div></div>
+
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:12px">🤖 Inteligencia Artificial</div>
+    <div id="api-status-box"></div>
+
+    <!-- Provider selector -->
+    <div class="ffield" style="margin-bottom:11px">
+      <label class="flabel">Proveedor de IA</label>
+      <select class="fselect" id="ai-provider" onchange="renderProviderInfo()">
+        <option value="openrouter">🔀 OpenRouter (recomendado — acceso a todos los modelos)</option>
+        <option value="anthropic">🔵 Anthropic — Claude</option>
+        <option value="gemini">🟢 Google Gemini (gratis)</option>
+        <option value="openai">🟡 OpenAI — ChatGPT</option>
+        <option value="groq">🟣 Groq (gratis, muy rápido)</option>
+      </select>
+    </div>
+
+    <!-- Provider info (dynamic) -->
+    <div id="provider-info" class="htip htip-blue" style="margin-bottom:13px"></div>
+
+    <!-- Model selector (only for OpenRouter) -->
+    <div class="ffield" id="model-row" style="margin-bottom:11px;display:none">
+      <label class="flabel">Modelo a usar</label>
+      <select class="fselect" id="ai-model" onchange="checkCustomModel()">
+        <optgroup label="── Anthropic (vía OpenRouter) ──">
+          <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5 ⭐</option>
+          <option value="anthropic/claude-haiku-4-5">Claude Haiku 4.5 (rápido)</option>
+        </optgroup>
+        <optgroup label="── Google (gratis) ──">
+          <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash 🆓</option>
+          <option value="google/gemini-2.5-flash-preview:free">Gemini 2.5 Flash Preview 🆓</option>
+        </optgroup>
+        <optgroup label="── StepFun (gratis) ──">
+          <option value="stepfun-ai/step-3.5-flash:free">Step 3.5 Flash 🆓</option>
+        </optgroup>
+        <optgroup label="── Meta / Llama (gratis) ──">
+          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B 🆓</option>
+          <option value="meta-llama/llama-4-scout:free">Llama 4 Scout 🆓</option>
+        </optgroup>
+        <optgroup label="── Mistral (gratis) ──">
+          <option value="mistralai/mistral-nemo:free">Mistral Nemo 🆓</option>
+          <option value="mistralai/mistral-small-3.2-24b-instruct:free">Mistral Small 3.2 🆓</option>
+        </optgroup>
+        <optgroup label="── Groq — modelos disponibles ──">
+          <option value="groq:llama-3.3-70b-versatile">Groq · Llama 3.3 70B (recomendado) 🆓</option>
+          <option value="groq:llama-3.1-8b-instant">Groq · Llama 3.1 8B (más rápido) 🆓</option>
+          <option value="groq:llama-3.1-70b-versatile">Groq · Llama 3.1 70B 🆓</option>
+          <option value="groq:mixtral-8x7b-32768">Groq · Mixtral 8x7B 🆓</option>
+          <option value="groq:gemma2-9b-it">Groq · Gemma 2 9B 🆓</option>
+          <option value="groq:compound-beta">Groq · Compound Beta (más inteligente) 🆓</option>
+        </optgroup>
+        <optgroup label="── OpenAI ──">
+          <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+          <option value="openai/gpt-4o">GPT-4o</option>
+        </optgroup>
+        <optgroup label="── Otro ──">
+          <option value="custom">✏️ Escribir nombre del modelo manualmente…</option>
+        </optgroup>
+      </select>
+      <!-- Custom model input -->
+      <input class="finput" type="text" id="ai-model-custom" placeholder="ej: stepfun-ai/step-3.5-flash:free" style="display:none;margin-top:7px">
+      <div style="font-size:12px;color:var(--text3);margin-top:5px">Puedes usar <strong>cualquier modelo de OpenRouter</strong>. Busca el nombre exacto en <strong>openrouter.ai/models</strong></div>
+    </div>
+
+    <div class="ffield" style="margin-bottom:11px">
+      <label class="flabel">API Key</label>
+      <input class="finput" type="password" id="api-key-input" placeholder="Pega aquí tu clave…">
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button class="btn btn-p btn-sm" onclick="saveApiKey()">💾 Guardar</button>
+      <button class="btn btn-s btn-sm" onclick="testApiKey()">🔍 Probar</button>
+      <button class="btn-del" onclick="removeApiKey()">🗑 Eliminar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:8px">📊 Espacio utilizado</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px">El almacenamiento del navegador tiene un límite de ~5MB.</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:3px">
+      <span>Documentos guardados</span><span id="storage-pct">0%</span>
+    </div>
+    <div class="pbar"><div class="pfill" id="storage-bar" style="width:0%"></div></div>
+    <div style="font-size:12px;color:var(--text3);margin-top:4px" id="storage-lbl"></div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:8px">💾 Copia de seguridad</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Exporta todos tus documentos para no perderlos.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-s btn-sm" style="border:1.5px solid var(--green);color:var(--green)" onclick="exportBackup()">📤 Descargar copia</button>
+      <label class="btn btn-s btn-sm" style="border:1.5px solid var(--accent);color:var(--accent);cursor:pointer">📥 Restaurar<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle" style="margin-bottom:8px;color:var(--red)">⚠️ Zona peligrosa</div>
+    <button class="btn" style="background:var(--red-soft);color:var(--red);font-size:13px" onclick="confirmReset()">🗑 Borrar todos los documentos</button>
+  </div>
+</div>
+
+<!-- DOC DETAIL MODAL -->
+<div class="ov" id="doc-modal" style="display:none" onclick="if(event.target===this)closeDocModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-doc-title">—</div>
+    <div id="modal-doc-meta" style="font-size:12px;color:var(--text3);margin-bottom:12px"></div>
+    <div id="modal-doc-note" style="margin-bottom:12px"></div>
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px">Contenido del documento:</div>
+    <div id="modal-doc-text" style="font-size:14px;color:var(--text);line-height:1.65;background:var(--bg);border-radius:var(--rsm);padding:13px;max-height:260px;overflow-y:auto;white-space:pre-wrap;word-break:break-word"></div>
+    <div style="display:flex;gap:7px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-p btn-sm" id="modal-ask-btn" onclick="askAboutDoc()">💬 Preguntar sobre este documento</button>
+      <button class="btn btn-s btn-sm" id="modal-explain-btn" onclick="explainDoc()">🔍 Explicar en lenguaje sencillo</button>
+      <button class="btn-del" id="modal-del-btn">🗑 Borrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ CATEGORIES ══
+var CATS = {
+  factura:  {lbl:'Factura',   ico:'🧾'},
+  contrato: {lbl:'Contrato',  ico:'📝'},
+  medico:   {lbl:'Médico',    ico:'🏥'},
+  banco:    {lbl:'Banco',     ico:'🏦'},
+  legal:    {lbl:'Legal',     ico:'⚖️'},
+  impuesto: {lbl:'Impuestos', ico:'💰'},
+  otro:     {lbl:'Documento', ico:'📄'}
+};
+
+// ══ STORAGE ══
+function load(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+var DOCS    = load('dm_docs',  []);
+var CHATS   = load('dm_chats', []);
+var qCount  = load('dm_qcount', 0);
+var docFilt = 'all';
+var currentFileData = null; // {name, text, type}
+var currentDocId = null;    // for modal
+
+function saveDocs()  { save('dm_docs',   DOCS);   }
+function saveChats() { save('dm_chats',  CHATS);  }
+function saveQC()    { save('dm_qcount', qCount); }
+
+function getApiKey()  { return localStorage.getItem('dm_apikey')||''; }
+function getProvider(){ return localStorage.getItem('dm_provider')||'openrouter'; }
+function getModel(){
+  var saved = localStorage.getItem('dm_model')||'anthropic/claude-sonnet-4-5';
+  return saved;
+}
+function hasApi()     { return !!getApiKey(); }
+
+var SEARCH_STOPWORDS = {
+  de:true, del:true, la:true, las:true, el:true, los:true, un:true, una:true, unos:true, unas:true,
+  y:true, o:true, u:true, a:true, al:true, en:true, por:true, para:true, con:true, sin:true, sobre:true,
+  que:true, como:true, cual:true, cuales:true,
+  me:true, mi:true, mis:true, tu:true, tus:true, su:true, sus:true, lo:true, le:true, les:true,
+  se:true, es:true, son:true, fue:true, era:true, hay:true, tengo:true, tiene:true, tienen:true,
+  este:true, esta:true, estos:true, estas:true, ese:true, esa:true, esos:true, esas:true,
+  aqui:true, ahi:true, alli:true, ya:true, muy:true, mas:true, pero:true,
+  todo:true, toda:true, todos:true, todas:true, algo:true, alguna:true, alguno:true,
+  desde:true, hasta:true, entre:true, tambien:true, porque:true, si:true,
+  explica:true, explicame:true, cuenta:true, cuentame:true,
+  resume:true, resumeme:true, dime:true, decir:true, decirme:true,
+  documento:true, documentos:true, doc:true, docs:true
+};
+
+function stripAccents(s){
+  return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function normText(s){
+  return stripAccents(String(s||'').toLowerCase());
+}
+function compactWhitespace(s){
+  return String(s||'').replace(/\r/g,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+}
+function getReadableDocText(doc){
+  var txt = compactWhitespace(doc&&doc.text);
+  if(!txt || txt.length < 40) return '';
+  if(txt.indexOf('[Imagen adjunta') === 0) return '';
+  if(txt.indexOf('[PDF cargado') === 0) return '';
+  if(normText(txt).indexOf('sin texto') >= 0 && txt.length < 180) return '';
+  return txt;
+}
+function docHasReadableText(doc){
+  return !!getReadableDocText(doc);
+}
+function tokenizeQuestion(question){
+  var tokens = normText(question).match(/[a-z0-9]{3,}/g) || [];
+  var out = [];
+  tokens.forEach(function(t){
+    if(SEARCH_STOPWORDS[t]) return;
+    if(out.indexOf(t) >= 0) return;
+    out.push(t);
+  });
+  return out.slice(0,14);
+}
+function countHits(text, term){
+  var idx = 0, hits = 0;
+  if(!term) return 0;
+  while(true){
+    idx = text.indexOf(term, idx);
+    if(idx < 0) break;
+    hits++;
+    idx += term.length;
+    if(hits > 12) break;
+  }
+  return hits;
+}
+function scoreDocForQuestion(doc, qNorm, terms){
+  var name = normText(doc.name||'');
+  var note = normText(doc.note||'');
+  var cat  = normText((CATS[doc.cat]||CATS.otro).lbl||'');
+  var text = normText(getReadableDocText(doc));
+  var score = 0;
+
+  if(!text && !name && !note) return 0;
+  if(name && qNorm.indexOf(name) >= 0) score += 40;
+  if(note && qNorm.indexOf(note) >= 0) score += 15;
+
+  terms.forEach(function(term){
+    if(name.indexOf(term) >= 0) score += 18;
+    if(note.indexOf(term) >= 0) score += 10;
+    if(cat.indexOf(term) >= 0) score += 8;
+    if(text.indexOf(term) >= 0) score += Math.min(26, 6 + countHits(text, term) * 2);
+  });
+
+  if(!terms.length && text) score += Math.min(10, Math.ceil(text.length / 1200));
+  return score;
+}
+function splitIntoChunks(text, maxLen){
+  var src = compactWhitespace(text);
+  if(!src) return [];
+  var paras = src.split(/\n{2,}/).filter(function(p){ return p.trim(); });
+  if(!paras.length) paras = [src];
+  var chunks = [];
+  var current = '';
+  paras.forEach(function(p){
+    if(p.length > maxLen){
+      if(current){ chunks.push(current.trim()); current = ''; }
+      for(var i=0;i<p.length;i+=maxLen){
+        chunks.push(p.slice(i,i+maxLen).trim());
+      }
+      return;
+    }
+    if((current + '\n\n' + p).trim().length > maxLen){
+      if(current) chunks.push(current.trim());
+      current = p;
+    } else {
+      current = current ? current + '\n\n' + p : p;
+    }
+  });
+  if(current) chunks.push(current.trim());
+  return chunks;
+}
+function scoreChunkForQuestion(chunk, qNorm, terms){
+  var text = normText(chunk);
+  var score = 0;
+  terms.forEach(function(term){
+    if(text.indexOf(term) >= 0) score += Math.min(30, 8 + countHits(text, term) * 3);
+  });
+  if(qNorm && text.indexOf(qNorm.slice(0, Math.min(qNorm.length, 50))) >= 0) score += 20;
+  if(!terms.length && chunk) score += 1;
+  return score;
+}
+function buildDocInventory(){
+  return DOCS.map(function(doc, idx){
+    return '[DOC'+idx+'] "'+doc.name+'" · '+(CATS[doc.cat]||CATS.otro).lbl+' · '+(docHasReadableText(doc)?'texto disponible':'sin texto legible');
+  }).join('\n');
+}
+function buildContextForQuestion(question){
+  var qNorm = normText(question);
+  var terms = tokenizeQuestion(question);
+  var scoredDocs = DOCS.map(function(doc, idx){
+    return {doc:doc, idx:idx, score:scoreDocForQuestion(doc, qNorm, terms)};
+  }).sort(function(a,b){ return b.score-a.score; });
+
+  var selected = scoredDocs.filter(function(item){ return item.score > 0; }).slice(0,4);
+  if(!selected.length){
+    selected = scoredDocs.filter(function(item){ return docHasReadableText(item.doc); }).slice(0,3);
+  }
+  if(!selected.length){
+    selected = scoredDocs.slice(0,3);
+  }
+
+  var blocks = [];
+  var totalChars = 0;
+
+  selected.forEach(function(item){
+    if(totalChars > 9000) return;
+    var doc = item.doc;
+    var readableText = getReadableDocText(doc);
+    var header = '[DOC'+item.idx+'] "'+doc.name+'" ('+(CATS[doc.cat]||CATS.otro).lbl+')'+(doc.note?' · Nota: '+doc.note:'');
+    if(!readableText){
+      blocks.push(header+'\nEstado: SIN TEXTO LEGIBLE. No puedes extraer datos de este documento.');
+      totalChars += header.length + 80;
+      return;
+    }
+
+    var chunks = splitIntoChunks(readableText, 900).map(function(chunk, chunkIdx){
+      return {text:chunk, score:scoreChunkForQuestion(chunk, qNorm, terms), idx:chunkIdx};
+    }).sort(function(a,b){ return b.score-a.score; });
+
+    var chosenChunks = chunks.filter(function(chunk){ return chunk.score > 0; }).slice(0,3);
+    if(!chosenChunks.length) chosenChunks = chunks.slice(0,2);
+    var excerpt = chosenChunks.map(function(chunk){
+      return '(fragmento '+(chunk.idx+1)+')\n'+chunk.text;
+    }).join('\n\n---\n\n').slice(0,2600);
+
+    blocks.push(header+'\nEstado: TEXTO DISPONIBLE\n'+excerpt);
+    totalChars += header.length + excerpt.length;
+  });
+
+  return {
+    inventory: buildDocInventory(),
+    context: blocks.join('\n\n====\n\n'),
+    selectedDocs: selected
+  };
+}
+function buildLocalNoEvidenceAnswer(question, ctx){
+  var qNorm = normText(question);
+  var mentionsDocsList = qNorm.indexOf('que documentos') >= 0 || qNorm.indexOf('que docs') >= 0;
+  if(mentionsDocsList){
+    if(!DOCS.length) return 'No tienes documentos guardados todavía.';
+    return 'Estos son tus documentos guardados:\n' + DOCS.map(function(doc){
+      return '- ' + doc.name + ' (' + (CATS[doc.cat]||CATS.otro).lbl + ')';
+    }).join('\n');
+  }
+  if(!ctx.selectedDocs.some(function(item){ return docHasReadableText(item.doc); })){
+    return 'No tengo contenido legible suficiente para responder con fiabilidad. Edita el documento y pega su texto antes de pedir un análisis.';
+  }
+  return 'No he podido verificar una respuesta fiable con citas del texto. Prueba con una pregunta más concreta o revisa que el documento tenga texto legible.';
+}
+function normalizeForQuoteMatch(s){
+  return normText(compactWhitespace(s))
+    .replace(/["'`´“”‘’«»]/g,' ')
+    .replace(/[^a-z0-9€$%.,:;\/+\-\s]/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+function getDocTextByRef(ctx, docRef){
+  var idx = parseInt(String(docRef||'').replace('DOC',''), 10);
+  if(isNaN(idx)) return '';
+  var fromCtx = ctx.selectedDocs.find(function(item){ return item.idx === idx; });
+  if(fromCtx) return getReadableDocText(fromCtx.doc);
+  if(DOCS[idx]) return getReadableDocText(DOCS[idx]);
+  return '';
+}
+function extractEvidenceQuotes(reply){
+  var section = String(reply||'');
+  var parts = section.split(/\n\s*Pruebas\s*:?\s*\n/i);
+  if(parts.length > 1) section = parts.slice(1).join('\n');
+  var matches = [];
+  var re = /(\[DOC\d+\])[\s\S]{0,80}?[\"“”«»'‘’]([^\"“”«»'‘’\n]{8,260})[\"“”«»'‘’]/g;
+  var m;
+  while((m = re.exec(section))){
+    matches.push({
+      docRef: m[1].replace(/\[|\]/g,''),
+      quote: m[2].trim()
+    });
+  }
+  return matches;
+}
+function getValidatedEvidence(reply, ctx){
+  var seen = {};
+  return extractEvidenceQuotes(reply).filter(function(item){
+    var key = item.docRef + '|' + item.quote;
+    if(seen[key]) return false;
+    seen[key] = true;
+    var docText = getDocTextByRef(ctx, item.docRef);
+    if(!docText) return false;
+    var quoteNorm = normalizeForQuoteMatch(item.quote);
+    if(quoteNorm.length < 10) return false;
+    return normalizeForQuoteMatch(docText).indexOf(quoteNorm) >= 0;
+  }).slice(0,3);
+}
+function stripProofSection(reply){
+  return String(reply||'').split(/\n\s*Pruebas\s*:?\s*\n/i)[0].trim();
+}
+function keepGroundedLines(answerText, validDocRefs){
+  var lines = String(answerText||'').split('\n').map(function(line){ return line.trim(); }).filter(Boolean);
+  var kept = lines.filter(function(line){
+    return validDocRefs.some(function(ref){ return line.indexOf('['+ref+']') >= 0; });
+  });
+  return kept.join('\n').trim();
+}
+function enforceGroundedReply(reply, question, ctx){
+  var cleaned = compactWhitespace(reply);
+  if(!cleaned) return buildLocalNoEvidenceAnswer(question, ctx);
+  var refusal = /no lo veo en los documentos|no tengo el contenido legible|no he podido verificar|no aparece en los extractos|no puedo asegurarlo/i.test(cleaned);
+  if(refusal) return cleaned;
+
+  var evidence = getValidatedEvidence(cleaned, ctx);
+  if(!evidence.length) return buildLocalNoEvidenceAnswer(question, ctx);
+
+  var validRefs = evidence.map(function(item){ return item.docRef; });
+  var groundedAnswer = keepGroundedLines(stripProofSection(cleaned), validRefs);
+  if(!groundedAnswer){
+    groundedAnswer = 'He encontrado estas pruebas relevantes en tus documentos:';
+  }
+
+  return groundedAnswer + '\n\nPruebas verificadas:\n' + evidence.map(function(item){
+    return '- ['+item.docRef+'] "'+item.quote+'"';
+  }).join('\n');
+}
+
+function checkCustomModel(){
+  var sel = document.getElementById('ai-model');
+  var custom = document.getElementById('ai-model-custom');
+  if(sel.value === 'custom'){
+    custom.style.display = 'block';
+    custom.focus();
+  } else {
+    custom.style.display = 'none';
+  }
+}
+
+// Provider metadata
+var PROVIDERS = {
+  openrouter: {
+    name:'OpenRouter', color:'#7C3AED',
+    placeholder:'sk-or-v1-…',
+    info:'<strong>OpenRouter</strong> te da acceso a cientos de modelos con una sola key, incluyendo modelos gratuitos.<br><strong>Cómo obtenerla:</strong> ve a <strong>openrouter.ai</strong> → Sign up → Keys → Create Key. Tienes crédito gratuito al registrarte.',
+    url:'https://openrouter.ai/api/v1/chat/completions',
+    free:false, hasModels:true
+  },
+  anthropic: {
+    name:'Claude (Anthropic)', color:'#C9541E',
+    placeholder:'sk-ant-api03-…',
+    info:'<strong>Claude</strong> de Anthropic. Alta calidad, ~0,01€/pregunta.<br><strong>Cómo obtenerla:</strong> ve a <strong>console.anthropic.com</strong> → API Keys → Create Key.',
+    url:'https://api.anthropic.com/v1/messages',
+    free:false, hasModels:false
+  },
+  gemini: {
+    name:'Google Gemini', color:'#1A6B8A',
+    placeholder:'AIza…',
+    info:'<strong>Google Gemini</strong> — completamente <strong>gratuito</strong> hasta 15 peticiones/min.<br><strong>Cómo obtenerla:</strong> ve a <strong>aistudio.google.com</strong> → Get API Key → Create API Key in new project.',
+    url:'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+    free:true, hasModels:false
+  },
+  openai: {
+    name:'OpenAI (ChatGPT)', color:'#10A37F',
+    placeholder:'sk-proj-…',
+    info:'<strong>ChatGPT / GPT-4o</strong> de OpenAI. ~0,01€/pregunta.<br><strong>Cómo obtenerla:</strong> ve a <strong>platform.openai.com</strong> → API Keys → Create new secret key.',
+    url:'https://api.openai.com/v1/chat/completions',
+    free:false, hasModels:false
+  },
+  groq: {
+    name:'Groq', color:'#F55036',
+    placeholder:'gsk_…',
+    info:'<strong>Groq</strong> — completamente <strong>gratuito</strong> y muy rápido. Usa modelos Llama y Mixtral.<br><strong>Cómo obtenerla:</strong> ve a <strong>console.groq.com</strong> → API Keys → Create API Key.',
+    url:'https://api.groq.com/openai/v1/chat/completions',
+    free:true, hasModels:true
+  }
+};
+
+function renderProviderInfo(){
+  var p  = document.getElementById('ai-provider').value;
+  var pv = PROVIDERS[p];
+  var info = document.getElementById('provider-info');
+  info.innerHTML = '<span style="font-size:14px;flex-shrink:0">'+(pv.free?'🆓':'💳')+'</span><div>'+pv.info+'</div>';
+  document.getElementById('api-key-input').placeholder = pv.placeholder;
+  document.getElementById('model-row').style.display = pv.hasModels ? 'flex' : 'none';
+}
+
+// ══ NAV ══
+function go(p){
+  document.querySelectorAll('.panel').forEach(function(x){ x.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+  document.getElementById('panel-'+p).classList.add('active');
+  document.getElementById('tab-'+p).classList.add('active');
+  if(p==='home')     homeRefresh();
+  if(p==='docs')     renderDocs();
+  if(p==='ask')      renderAsk();
+  if(p==='settings') renderSettings();
+}
+
+// ══ FILE HANDLING ══
+function handleFile(input){ var file=input.files[0]; if(file) readFile(file); }
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('upload-area').classList.remove('drag');
+  var file=e.dataTransfer.files[0]; if(file) readFile(file);
+}
+
+function readFile(file){
+  var name = file.name;
+  var ext  = name.split('.').pop().toLowerCase();
+  var type = file.type;
+  var prev = document.getElementById('file-preview');
+  prev.textContent = '⏳ Leyendo archivo…';
+
+  // ── IMAGEN ──
+  if(type.startsWith('image/')){
+    var r=new FileReader();
+    r.onload=function(e){
+      currentFileData={name:name,text:'',type:'image',base64:e.target.result.split(',')[1],mimeType:type};
+      prev.innerHTML='⚠️ Imagen cargada: '+esc(name)+'<br><span style="font-size:12px;color:var(--text2)">Esta versión no extrae texto de imágenes automáticamente. Para analizarla, pega abajo el texto del documento.</span>';
+      if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace(/\.[^.]+$/,'');
+    };
+    r.readAsDataURL(file); return;
+  }
+
+  // ── PDF — usa PDF.js ──
+  if(type==='application/pdf' || ext==='pdf'){
+    prev.textContent='⏳ Extrayendo texto del PDF…';
+    var r2=new FileReader();
+    r2.onload=function(e){
+      var arr=new Uint8Array(e.target.result);
+      if(typeof pdfjsLib==='undefined'){
+        // PDF.js not loaded yet — show fallback
+        prev.innerHTML='⚠️ PDF cargado pero no se pudo extraer el texto automáticamente.<br><span style="font-size:12px;color:var(--text2)">Pega el texto del PDF en el campo de abajo.</span>';
+        currentFileData={name:name,text:'',type:'pdf'};
+        if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace('.pdf','');
+        return;
+      }
+      pdfjsLib.getDocument({data:arr}).promise.then(function(pdf){
+        var pages=[];
+        var total=pdf.numPages;
+        for(var i=1;i<=Math.min(total,30);i++) pages.push(i);
+        return Promise.all(pages.map(function(n){ return pdf.getPage(n).then(function(p){ return p.getTextContent(); }); }));
+      }).then(function(contents){
+        var text=contents.map(function(c){ return c.items.map(function(i){ return i.str; }).join(' '); }).join('\n\n');
+        text=text.replace(/\s{3,}/g,' ').trim();
+        if(text.length < 40){
+          currentFileData={name:name,text:'',type:'pdf'};
+          document.getElementById('d-text').value='';
+          prev.innerHTML='⚠️ PDF cargado, pero no se pudo extraer texto legible.<br><span style="font-size:12px;color:var(--text2)">Si es un escaneo o una foto, pega el texto manualmente abajo.</span>';
+          return;
+        }
+        currentFileData={name:name,text:text.slice(0,15000),type:'pdf'};
+        document.getElementById('d-text').value=text.slice(0,8000);
+        prev.textContent='✅ PDF leído: '+name+' ('+text.length+' caracteres extraídos)';
+        if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace('.pdf','');
+      }).catch(function(){ prev.textContent='⚠️ No se pudo leer el PDF. Pega el texto manualmente abajo.'; currentFileData={name:name,text:'',type:'pdf'}; });
+    };
+    r2.readAsArrayBuffer(file); return;
+  }
+
+  // ── DOCX — usa mammoth.js ──
+  if(ext==='docx'||type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'){
+    prev.textContent='⏳ Extrayendo texto del Word…';
+    var r3=new FileReader();
+    r3.onload=function(e){
+      if(typeof mammoth==='undefined'){
+        prev.innerHTML='⚠️ Word cargado pero no se pudo extraer el texto. Pega el texto abajo.';
+        currentFileData={name:name,text:'',type:'docx'};
+        return;
+      }
+      mammoth.extractRawText({arrayBuffer:e.target.result}).then(function(result){
+        var text=result.value.slice(0,15000).trim();
+        if(text.length < 40){
+          currentFileData={name:name,text:'',type:'docx'};
+          document.getElementById('d-text').value='';
+          prev.innerHTML='⚠️ Word cargado, pero no se pudo extraer texto legible.<br><span style="font-size:12px;color:var(--text2)">Pega el texto manualmente abajo.</span>';
+          return;
+        }
+        currentFileData={name:name,text:text,type:'docx'};
+        document.getElementById('d-text').value=text.slice(0,8000);
+        prev.textContent='✅ Word leído: '+name;
+        if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace('.docx','').replace('.doc','');
+      }).catch(function(){ prev.textContent='⚠️ No se pudo leer el Word. Pega el texto manualmente.'; });
+    };
+    r3.readAsArrayBuffer(file); return;
+  }
+
+  // ── TEXTO PLANO (.txt .md .csv .rtf .doc antiguo) ──
+  if(['txt','md','csv','rtf','doc','log','html','xml','json'].indexOf(ext)>=0 || type.startsWith('text/')){
+    var r4=new FileReader();
+    r4.onload=function(e){
+      var raw=e.target.result;
+      // Strip RTF tags if RTF
+      if(ext==='rtf') raw=raw.replace(/\{[^}]*\}|\\[a-z]+\d*\s?/g,' ').replace(/\s+/g,' ').trim();
+      // Strip HTML tags if HTML
+      if(ext==='html'||ext==='xml') raw=raw.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+      var text=raw.slice(0,15000).trim();
+      if(text.length < 20){
+        currentFileData={name:name,text:'',type:'text'};
+        document.getElementById('d-text').value='';
+        prev.innerHTML='⚠️ Archivo cargado, pero no contiene texto legible suficiente para analizarlo.<br><span style="font-size:12px;color:var(--text2)">Pega abajo el contenido real del documento.</span>';
+        if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace(/\.[^.]+$/,'');
+        return;
+      }
+      currentFileData={name:name,text:text,type:'text'};
+      document.getElementById('d-text').value=text.slice(0,8000);
+      prev.textContent='✅ Archivo leído: '+name+' ('+text.length+' caracteres)';
+      if(!document.getElementById('d-name').value) document.getElementById('d-name').value=name.replace(/\.[^.]+$/,'');
+    };
+    r4.readAsText(file,'UTF-8'); return;
+  }
+
+  // ── FORMATO NO RECONOCIDO ──
+  prev.innerHTML='⚠️ Formato «.'+ext+'» no compatible directamente.<br><span style="font-size:12px;color:var(--text2)">Abre el archivo, copia el texto y pégalo en el campo de abajo.</span>';
+  currentFileData=null;
+  document.getElementById('d-name').value=name.replace(/\.[^.]+$/,'');
+}
+
+// ══ DOCS — ADD ══
+function openAdd(){
+  currentFileData = null;
+  document.getElementById('d-name').value  = '';
+  document.getElementById('d-cat').value   = 'factura';
+  document.getElementById('d-text').value  = '';
+  document.getElementById('d-note').value  = '';
+  document.getElementById('d-editid').value= '';
+  document.getElementById('file-preview').textContent = '';
+  document.getElementById('file-input').value = '';
+  document.getElementById('addbox-title').textContent = 'Añadir documento';
+  var b = document.getElementById('addbox');
+  b.style.display = 'block';
+  document.getElementById('add-doc-btn').textContent = '✕ Cerrar';
+  b.scrollIntoView({behavior:'smooth',block:'nearest'});
+  setTimeout(function(){ document.getElementById('d-name').focus(); }, 60);
+}
+function closeAdd(){
+  document.getElementById('addbox').style.display = 'none';
+  document.getElementById('add-doc-btn').textContent = '➕ Añadir';
+  currentFileData = null;
+}
+function saveDoc(){
+  var name  = document.getElementById('d-name').value.trim();
+  var cat   = document.getElementById('d-cat').value;
+  var text  = document.getElementById('d-text').value.trim();
+  var note  = document.getElementById('d-note').value.trim();
+  var eid   = document.getElementById('d-editid').value;
+
+  if(!name){ toast('⚠️ Escribe un nombre para el documento'); document.getElementById('d-name').focus(); return; }
+  if(!text && !currentFileData){ toast('⚠️ Añade un archivo o pega el texto del documento'); return; }
+
+  var docText = compactWhitespace(text || (currentFileData ? currentFileData.text : ''));
+  var docType = currentFileData ? currentFileData.type : 'text';
+  var base64  = currentFileData ? (currentFileData.base64||'') : '';
+  var mime    = currentFileData ? (currentFileData.mimeType||'') : '';
+
+  if(eid){
+    var d = DOCS.find(function(x){ return x.id===parseInt(eid); });
+    if(d){ d.name=name; d.cat=cat; d.text=docText; d.note=note; }
+    toast('✅ Documento actualizado');
+  } else {
+    DOCS.unshift({id:Date.now(), name:name, cat:cat, text:docText, note:note, type:docType, base64:base64, mime:mime, date:new Date().toISOString()});
+    toast('✅ Documento guardado');
+  }
+  saveDocs(); closeAdd(); renderDocs(); homeRefresh();
+}
+
+function deleteDoc(id){
+  if(!confirm('¿Borrar este documento? No se puede deshacer.')) return;
+  DOCS = DOCS.filter(function(d){ return d.id!==id; });
+  saveDocs(); renderDocs(); homeRefresh();
+  toast('🗑 Documento eliminado');
+}
+
+function editDoc(id){
+  var d = DOCS.find(function(x){ return x.id===id; });
+  if(!d) return;
+  document.getElementById('d-name').value   = d.name;
+  document.getElementById('d-cat').value    = d.cat;
+  document.getElementById('d-text').value   = d.text;
+  document.getElementById('d-note').value   = d.note||'';
+  document.getElementById('d-editid').value = d.id;
+  document.getElementById('addbox-title').textContent = '✏️ Editar documento';
+  var b = document.getElementById('addbox');
+  b.style.display = 'block';
+  document.getElementById('add-doc-btn').textContent = '✕ Cerrar';
+  b.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ══ DOCS — RENDER ══
+function catF(c, btn){
+  docFilt = c;
+  document.querySelectorAll('.lfbtn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderDocs();
+}
+function renderDocs(){
+  var q     = (document.getElementById('dsearch').value||'').toLowerCase().trim();
+  var list  = document.getElementById('doc-list');
+  var empty = document.getElementById('doc-empty');
+  var items = DOCS.filter(function(d){
+    var mc = docFilt==='all' || d.cat===docFilt;
+    var mq = !q || d.name.toLowerCase().indexOf(q)>=0 || (d.text||'').toLowerCase().indexOf(q)>=0 || (d.note||'').toLowerCase().indexOf(q)>=0;
+    return mc && mq;
+  });
+  if(!DOCS.length){ list.innerHTML=''; empty.style.display='block'; return; }
+  if(!items.length){ list.innerHTML='<div class="empty" style="padding:24px"><div style="font-size:28px;margin-bottom:7px">🔍</div><div>No hay documentos con ese filtro.</div></div>'; empty.style.display='none'; return; }
+  empty.style.display='none';
+  list.innerHTML = items.map(function(d){
+    var c = CATS[d.cat]||CATS.otro;
+    var hasContent = docHasReadableText(d);
+    var preview = hasContent ? getReadableDocText(d).replace(/\s+/g,' ').slice(0,120) : '';
+    return '<div class="ditem">'+
+      '<div class="ditem-head">'+
+        '<div class="ditem-ico">'+c.ico+'</div>'+
+        '<div class="ditem-body">'+
+          '<div class="ditem-title">'+esc(d.name)+'</div>'+
+          '<div class="ditem-meta">'+c.lbl+' · '+fmtDate(d.date)+(d.note?' · <em>'+esc(d.note)+'</em>':'')+
+            (hasContent ? ' · <span style="color:var(--green);font-weight:700">✓ con texto</span>' : ' · <span style="color:var(--red);font-weight:700">⚠ sin texto</span>')+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      (hasContent?'<div class="ditem-preview">'+esc(preview)+'…</div>':
+        '<div style="font-size:13px;color:var(--red);margin-top:5px;padding:6px 10px;background:var(--red-soft);border-radius:6px">Sin texto legible — la IA no puede analizarlo. Edítalo y pega el texto.</div>')+
+      '<div class="ditem-acts">'+
+        '<button class="btn btn-s btn-sm" onclick="openDocModal('+d.id+')">👁 Ver</button>'+
+        '<button class="btn btn-s btn-sm" onclick="quickAskDoc('+d.id+')">💬 Preguntar</button>'+
+        '<button class="btn btn-s btn-sm" onclick="editDoc('+d.id+')">✏️ Editar</button>'+
+        '<button class="btn-del" onclick="deleteDoc('+d.id+')">🗑</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ══ DOC MODAL ══
+function openDocModal(id){
+  var d = DOCS.find(function(x){ return x.id===id; });
+  if(!d) return;
+  currentDocId = id;
+  var c = CATS[d.cat]||CATS.otro;
+  document.getElementById('modal-doc-title').textContent = c.ico+' '+d.name;
+  document.getElementById('modal-doc-meta').textContent  = c.lbl+' · Añadido '+fmtDate(d.date);
+  document.getElementById('modal-doc-note').innerHTML    = d.note?'<span style="background:var(--amber-soft);color:var(--amber);padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700">📌 '+esc(d.note)+'</span>':'';
+
+  var txt = getReadableDocText(d);
+  var hasContent = !!txt;
+  var textDisplay = hasContent ? txt : '(sin texto — la IA no puede analizar este documento)';
+  var textColor = hasContent ? 'var(--text)' : 'var(--red)';
+
+  document.getElementById('modal-doc-text').innerHTML =
+    (hasContent ? '' : '<div style="background:var(--red-soft);color:var(--red);padding:10px 12px;border-radius:var(--rsm);font-size:13px;font-weight:600;margin-bottom:10px">⚠️ Este documento no tiene texto legible. La IA no puede analizarlo.<br><span style="font-weight:400">Pulsa «✏️ Editar» para pegar el texto manualmente.</span></div>') +
+    '<div style="color:'+textColor+';white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6">'+esc(textDisplay)+'</div>';
+
+  document.getElementById('modal-del-btn').onclick = function(){ if(confirm('¿Borrar?')){ deleteDoc(id); closeDocModal(); } };
+  document.getElementById('doc-modal').style.display = 'flex';
+}
+function closeDocModal(){ document.getElementById('doc-modal').style.display='none'; currentDocId=null; }
+function askAboutDoc(){
+  if(!hasApi()){ toast('⚠️ Necesitas configurar la API key en Ajustes'); return; }
+  var docId = currentDocId;
+  closeDocModal();
+  go('ask');
+  setTimeout(function(){
+    var d = DOCS.find(function(x){ return x.id===docId||x.id===(docId); });
+    if(d) document.getElementById('ask-input').value = 'Cuéntame todo sobre el documento "'+d.name+'"';
+    document.getElementById('ask-input').focus();
+  },100);
+}
+function explainDoc(){
+  if(!hasApi()){ toast('⚠️ Necesitas configurar la API key en Ajustes'); go('settings'); closeDocModal(); return; }
+  var d = DOCS.find(function(x){ return x.id===currentDocId; });
+  if(!d){ closeDocModal(); return; }
+  closeDocModal();
+  go('ask');
+  setTimeout(function(){
+    addChatMsg('user','Explícame en lenguaje sencillo el documento "'+d.name+'", sin tecnicismos. Si tiene letra pequeña o cláusulas importantes, destácalas.');
+    callAI('Explícame en lenguaje sencillo el documento "'+d.name+'", sin tecnicismos. Si tiene letra pequeña o cláusulas importantes, destácalas.');
+  },150);
+}
+function quickAskDoc(id){
+  if(!hasApi()){ toast('⚠️ Necesitas la API key — ve a ⚙️ Ajustes'); return; }
+  currentDocId = id;
+  go('ask');
+  setTimeout(function(){
+    var d = DOCS.find(function(x){ return x.id===id; });
+    if(d) document.getElementById('ask-input').value = 'Explícame el documento "'+d.name+'" en palabras sencillas';
+    document.getElementById('ask-input').focus();
+  },100);
+}
+
+// ══ ASK / CHAT ══
+function renderAsk(){
+  var noApi  = document.getElementById('ask-no-api');
+  var noDocs = document.getElementById('ask-no-docs');
+  var main   = document.getElementById('ask-main');
+  if(!hasApi()){ noApi.style.display='block'; noDocs.style.display='none'; main.style.display='none'; return; }
+  if(!DOCS.length){ noApi.style.display='none'; noDocs.style.display='block'; main.style.display='none'; return; }
+  noApi.style.display='none'; noDocs.style.display='none'; main.style.display='block';
+
+  // Quick action buttons
+  var qa = document.getElementById('quick-actions');
+  qa.innerHTML = [
+    '💡 Explica la factura de la luz',
+    '📋 Resume mis contratos',
+    '❓ ¿Qué documentos tengo del banco?',
+    '🔍 ¿Hay letra pequeña importante?'
+  ].map(function(q){
+    return '<button class="lfbtn" onclick="quickQ(\''+esc(q)+'\')" style="font-size:12px">'+q+'</button>';
+  }).join('');
+
+  renderChat();
+}
+function quickQ(q){ document.getElementById('ask-input').value=q; sendAsk(); }
+function focusAsk(){ setTimeout(function(){ var el=document.getElementById('ask-input'); if(el) el.focus(); },150); }
+
+function renderChat(){
+  var wrap = document.getElementById('chat-wrap');
+  if(!CHATS.length){ wrap.innerHTML='<div style="color:var(--text3);font-size:14px;text-align:center;padding:20px">Hazme cualquier pregunta sobre tus documentos…</div>'; return; }
+  wrap.innerHTML = CHATS.map(function(m){
+    // User messages: escape HTML. AI messages: escape but preserve newlines
+    var content = m.role==='user' ? esc(m.text) : esc(m.text).replace(/\n/g,'<br>');
+    return '<div class="chat-msg chat-'+m.role+(m.loading?' loading':'')+'">'+content+'</div>';
+  }).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function addChatMsg(role, text){
+  CHATS.push({role:role, text:text});
+  saveChats();
+  renderChat();
+}
+
+function sendAsk(){
+  var input = document.getElementById('ask-input');
+  var q = input.value.trim();
+  if(!q) return;
+  if(!hasApi()){ toast('⚠️ Configura la API key en ⚙️ Ajustes'); return; }
+  input.value = '';
+  addChatMsg('user', q);
+  callAI(q);
+  qCount++; saveQC(); homeRefresh();
+}
+
+function callAI(question){
+  var btn = document.getElementById('ask-btn');
+  btn.disabled = true; btn.textContent = '⏳';
+
+  var ctx = buildContextForQuestion(question);
+  var hasReadableContext = ctx.selectedDocs.some(function(item){ return docHasReadableText(item.doc); });
+  if(!hasReadableContext){
+    addChatMsg('ai', buildLocalNoEvidenceAnswer(question, ctx));
+    btn.disabled = false; btn.textContent = 'Enviar';
+    return;
+  }
+
+  var systemPrompt =
+    'Eres un asistente que analiza documentos personales del usuario. ' +
+    'Solo puedes usar la información contenida en el INVENTARIO y en los EXTRACTOS. ' +
+    'Está prohibido completar huecos con conocimiento general sobre contratos, facturas, bancos o medicina. ' +
+    'Si no aparece claramente en los extractos, di exactamente: "No lo veo en los documentos que has subido." ' +
+    'Si un documento está marcado como SIN TEXTO LEGIBLE, di exactamente: "No tengo el contenido legible de ese documento. Edítalo en la app y pega el texto." ' +
+    'Cada afirmación factual debe terminar con una cita tipo [DOC2]. ' +
+    'Devuelve al final un bloque llamado "Pruebas" con 1 a 3 viñetas en este formato exacto: - [DOC2] "cita literal exacta copiada del extracto". ' +
+    'Las citas del bloque "Pruebas" deben ser literales, no parafraseadas, y aparecer tal cual en el texto del extracto. ' +
+    'Si el usuario pide un resumen, explica solo lo que se ve en el texto y avisa si el extracto parece parcial. ' +
+    'Responde en español claro y breve.\n\n' +
+    'INVENTARIO DE DOCUMENTOS:\n' + ctx.inventory + '\n\n' +
+    'EXTRACTOS RELEVANTES:\n' + ctx.context;
+
+  CHATS.push({role:'ai', text:'…', loading:true});
+  saveChats(); renderChat();
+
+  var history = CHATS.filter(function(m){ return !m.loading && m.role==='user'; }).slice(-5);
+  var messages = history.map(function(m){ return {role:'user', content:m.text}; });
+
+  var provider = getProvider();
+  var pv = PROVIDERS[provider];
+
+  function onReply(reply){
+    CHATS = CHATS.filter(function(m){ return !m.loading; });
+    addChatMsg('ai', enforceGroundedReply(reply, question, ctx));
+    btn.disabled=false; btn.textContent='Enviar';
+  }
+  function onError(msg){
+    CHATS = CHATS.filter(function(m){ return !m.loading; });
+    addChatMsg('ai','⚠️ '+msg);
+    btn.disabled=false; btn.textContent='Enviar';
+  }
+
+  if(provider === 'anthropic'){
+    fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:systemPrompt,messages:messages})
+    }).then(function(r){ return r.json(); })
+    .then(function(d){ onReply(d.content&&d.content[0]?d.content[0].text:'⚠️ Sin respuesta. Error: '+(d.error?d.error.message:'')); })
+    .catch(function(){ onError('No se pudo conectar. Comprueba tu API key.'); });
+
+  } else if(provider === 'gemini'){
+    var gemMsgs = messages.map(function(m){ return {role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}; });
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+getApiKey(),{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:systemPrompt}]},
+        generationConfig:{temperature:0,maxOutputTokens:1000},
+        contents:gemMsgs
+      })
+    }).then(function(r){ return r.json(); })
+    .then(function(d){
+      var t = d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0]?d.candidates[0].content.parts[0].text:'';
+      onReply(t||'⚠️ Sin respuesta. Error: '+(d.error?d.error.message:''));
+    }).catch(function(){ onError('No se pudo conectar con Gemini. Comprueba tu API key.'); });
+
+  } else if(provider === 'openrouter'){
+    var model = getModel();
+    // Do NOT push question again — it's already in history from addChatMsg
+    fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+getApiKey(),'HTTP-Referer':'https://documemory.app','X-Title':'DocuMemory'},
+      body:JSON.stringify({model:model,max_tokens:1000,temperature:0,messages:[{role:'system',content:systemPrompt}].concat(messages)})
+    }).then(function(r){ return r.json(); })
+    .then(function(d){
+      var t = d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'';
+      onReply(t||'⚠️ Sin respuesta. Error: '+(d.error?JSON.stringify(d.error):'desconocido'));
+    }).catch(function(e){ onError('No se pudo conectar con OpenRouter. Comprueba tu API key y la conexión. Detalle: '+e.message); });
+
+  } else {
+    // OpenAI-compatible (openai, groq)
+    var apiUrl = pv.url;
+    var savedModel = getModel();
+    var modelName;
+    // Models prefixed with "groq:" are Groq models selected from the unified list
+    if(savedModel.startsWith('groq:')){
+      modelName = savedModel.replace('groq:','');
+    } else if(provider==='openai'){
+      modelName = savedModel.startsWith('openai/')?savedModel.replace('openai/',''):'gpt-4o-mini';
+    } else {
+      modelName = 'llama-3.3-70b-versatile';
+    }
+    fetch(apiUrl,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+getApiKey()},
+      body:JSON.stringify({
+        model: modelName,
+        max_tokens: 1000,
+        temperature: 0,
+        messages: [{role:'system',content:systemPrompt}].concat(messages)
+      })
+    }).then(function(r){ return r.json(); })
+    .then(function(d){
+      var t = d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'';
+      onReply(t||'⚠️ Sin respuesta. Error: '+(d.error?JSON.stringify(d.error):''));
+    }).catch(function(e){ onError('No se pudo conectar. Detalle: '+e.message); });
+  }
+}
+
+function clearChat(){ if(!CHATS.length) return; if(!confirm('¿Limpiar el historial del chat?')) return; CHATS=[]; saveChats(); renderChat(); }
+
+function renderSettings(){
+  var has = hasApi();
+  var provider = getProvider();
+  var pv = PROVIDERS[provider]||PROVIDERS.openrouter;
+  var el = document.getElementById('api-status-box');
+  el.innerHTML = '<div class="api-status '+(has?'api-ok':'api-none')+'" style="margin-bottom:12px">'+(has?'✅ IA activa — '+pv.name:'⚠️ Sin API key — la IA no está activa')+'</div>';
+
+  // Set selector values
+  var sel = document.getElementById('ai-provider');
+  sel.value = provider;
+  var savedModel = localStorage.getItem('dm_model')||'';
+  var sel = document.getElementById('ai-model');
+  // Try to find saved model in options
+  var found = false;
+  for(var i=0;i<sel.options.length;i++){
+    if(sel.options[i].value === savedModel){ sel.value=savedModel; found=true; break; }
+  }
+  if(!found && savedModel){
+    sel.value='custom';
+    document.getElementById('ai-model-custom').value=savedModel;
+    document.getElementById('ai-model-custom').style.display='block';
+  }
+  if(has) document.getElementById('api-key-input').value = getApiKey();
+  renderProviderInfo();
+
+  // Storage
+  try{
+    var used=JSON.stringify(localStorage).length, max=5*1024*1024, pct=Math.round(used/max*100);
+    document.getElementById('storage-pct').textContent=pct+'%';
+    document.getElementById('storage-bar').style.width=pct+'%';
+    document.getElementById('storage-lbl').textContent=Math.round(used/1024)+' KB usados de ~5.000 KB';
+  }catch(e){}
+}
+function saveApiKey(){
+  var k = document.getElementById('api-key-input').value.trim();
+  var p = document.getElementById('ai-provider').value;
+  var selVal = document.getElementById('ai-model').value;
+  var m = selVal === 'custom'
+    ? (document.getElementById('ai-model-custom').value.trim() || 'anthropic/claude-sonnet-4-5')
+    : selVal;
+  if(!k){ toast('⚠️ Escribe tu API key'); return; }
+  localStorage.setItem('dm_apikey', k);
+  localStorage.setItem('dm_provider', p);
+  localStorage.setItem('dm_model', m);
+  renderSettings(); homeRefresh();
+  toast('✅ Guardado — '+PROVIDERS[p].name+' · '+m);
+}
+function testApiKey(){
+  var k=getApiKey(), p=getProvider();
+  if(!k){ toast('⚠️ Primero guarda una API key'); return; }
+  toast('⏳ Probando conexión con '+PROVIDERS[p].name+'…');
+  // Quick test with minimal request
+  if(p==='anthropic'){
+    fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:5,messages:[{role:'user',content:'hola'}]})})
+    .then(function(r){ return r.json(); }).then(function(d){ toast(d.content?'✅ Claude conectado correctamente':'⚠️ Error: '+(d.error?d.error.message:'key inválida')); }).catch(function(){ toast('⚠️ No se pudo conectar'); });
+  } else if(p==='gemini'){
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'hola'}]}]})})
+    .then(function(r){ return r.json(); }).then(function(d){ toast(d.candidates?'✅ Gemini conectado correctamente':'⚠️ Error: '+(d.error?d.error.message:'key inválida')); }).catch(function(){ toast('⚠️ No se pudo conectar'); });
+  } else {
+    var url = p==='openrouter'?'https://openrouter.ai/api/v1/chat/completions': PROVIDERS[p].url;
+    var sm = localStorage.getItem('dm_model')||'';
+    var tm = p==='groq' ? (sm.startsWith('groq:')?sm.replace('groq:',''):'llama-3.3-70b-versatile') : p==='openai'?'gpt-4o-mini': (sm||'llama-3.3-70b-versatile');
+    var headers = {'Content-Type':'application/json','Authorization':'Bearer '+k};
+    if(p==='openrouter'){ headers['HTTP-Referer']='https://documemory.app'; headers['X-Title']='DocuMemory'; }
+    fetch(url,{method:'POST',headers:headers,body:JSON.stringify({model:tm,max_tokens:5,messages:[{role:'user',content:'hola'}]})})
+    .then(function(r){ return r.json(); }).then(function(d){ toast(d.choices?'✅ '+PROVIDERS[p].name+' conectado — modelo: '+tm:'⚠️ Error: '+(d.error?d.error.message:'key inválida')); }).catch(function(){ toast('⚠️ No se pudo conectar'); });
+  }
+}
+function removeApiKey(){
+  if(!confirm('¿Eliminar la API key?')) return;
+  localStorage.removeItem('dm_apikey');
+  document.getElementById('api-key-input').value='';
+  renderSettings(); homeRefresh();
+  toast('🔓 API key eliminada');
+}
+
+// ══ HOME ══
+function homeRefresh(){
+  statsRefresh();
+  var notice = document.getElementById('home-api-notice');
+  notice.innerHTML = hasApi()
+    ? '<div class="htip htip-green" style="margin-bottom:12px"><span style="font-size:15px;flex-shrink:0">✅</span><div>La IA está activa. Puedes preguntarle cualquier cosa sobre tus documentos.</div></div>'
+    : '<div class="htip htip-amber"><span style="font-size:15px;flex-shrink:0">💡</span><div>Sin API key la app archiva y busca tus documentos. <strong>Con API key</strong> la IA los lee, los explica y responde tus preguntas. <button class="btn btn-s btn-sm" onclick="go(\'settings\')" style="margin-left:6px">Configurar →</button></div></div>';
+
+  var el = document.getElementById('home-recent');
+  var r  = DOCS.slice(0,4);
+  if(!r.length){ el.innerHTML='<div style="color:var(--text3);font-size:14px;padding:8px 0">Aún no tienes documentos.</div>'; return; }
+  el.innerHTML = r.map(function(d){
+    var c = CATS[d.cat]||CATS.otro;
+    return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bg2);cursor:pointer" onclick="openDocModal('+d.id+')">'+
+      '<div style="font-size:22px">'+c.ico+'</div>'+
+      '<div style="flex:1"><div style="font-size:14px;font-weight:700">'+esc(d.name)+'</div><div style="font-size:12px;color:var(--text3)">'+c.lbl+' · '+fmtDate(d.date)+'</div></div>'+
+    '</div>';
+  }).join('');
+}
+function statsRefresh(){
+  document.getElementById('s-docs').textContent = DOCS.length;
+  document.getElementById('s-fact').textContent = DOCS.filter(function(d){ return d.cat==='factura'; }).length;
+  document.getElementById('s-cont').textContent = DOCS.filter(function(d){ return d.cat==='contrato'; }).length;
+  document.getElementById('s-q').textContent    = qCount;
+}
+
+// ══ BACKUP ══
+function exportBackup(){
+  // Don't include base64 in backup to keep file small — just text content
+  var docsClean = DOCS.map(function(d){ return {id:d.id,name:d.name,cat:d.cat,text:d.text,note:d.note,date:d.date,type:d.type}; });
+  var data={version:1,date:new Date().toISOString(),docs:docsClean,chats:CHATS};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  var d=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+  a.href=url; a.download='documemory-copia-'+d+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('✅ Copia descargada');
+}
+function importBackup(input){
+  var file=input.files[0]; if(!file) return;
+  if(!confirm('¿Restaurar copia? Se reemplazarán todos los documentos actuales.')){ input.value=''; return; }
+  var r=new FileReader();
+  r.onload=function(e){
+    try{
+      var d=JSON.parse(e.target.result);
+      if(!d.docs){ toast('⚠️ Archivo no válido'); return; }
+      DOCS=d.docs||[]; CHATS=d.chats||[];
+      saveDocs(); saveChats();
+      homeRefresh(); renderDocs();
+      toast('✅ Copia restaurada — '+DOCS.length+' documentos');
+    }catch(err){ toast('⚠️ No se pudo leer el archivo'); }
+    input.value='';
+  };
+  r.readAsText(file);
+}
+function confirmReset(){
+  if(!confirm('¿Borrar TODOS los documentos?')) return;
+  if(!confirm('Última confirmación: esto no se puede deshacer.')) return;
+  DOCS=[]; CHATS=[]; saveDocs(); saveChats();
+  homeRefresh(); renderDocs();
+  toast('🗑 Todos los documentos eliminados');
+}
+
+// ══ UTILS ══
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },2800); }
+function esc(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(iso){ var d=new Date(iso),diff=Math.floor((new Date()-d)/1000); if(diff<86400) return 'Hoy'; if(diff<172800) return 'Ayer'; return d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}); }
+
+// ══ INIT ══
+homeRefresh();
+</script>
+</body>
+</html>
